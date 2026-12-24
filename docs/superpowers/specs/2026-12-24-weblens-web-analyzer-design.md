@@ -143,7 +143,7 @@ Streamlit 界面层（app.py + webinsight/ui/）
 - `FetchResult`：`final_url`、`status_code`、`headers`（只保留需要的字段）、`raw_bytes`、`encoding`、`encoding_source`、`elapsed_ms`。
 - `Paragraph`：`index`、`kind`（`heading`/`paragraph`/`list`/`quote`）、`text`、`char_count`、`sentence_count`、`avg_sentence_len`、`effective_word_count`、`link_count`、`length_bucket`。
 - `PageDocument`：`title`、`description`、`lang`、`main_text`、`paragraphs`、`links`、`images`、`headings`。
-- `AnalysisResult`：`source_mode`（`url`/`sample`）、`source_name`、`options: AnalysisOptions`、`fetch: FetchResult | None`、`document`、`raw_bytes`、`stats`、`word_freq`（DataFrame）、`waterfall`（阶段列表）、`paragraphs`（DataFrame）、`domains`（DataFrame）、`links`（DataFrame）、`images`（DataFrame）、`timeline_words`（三段高频词）、`warnings`、`analyzed_at`、`elapsed_ms`。
+- `AnalysisResult`：`source_mode`（`url`/`sample`）、`source_name`、`options: AnalysisOptions`、`fetch: FetchResult | None`、`document`、`raw_bytes`、`clean_text`、`encoding`、`encoding_source`、`stats`、`word_freq`（DataFrame）、`waterfall`（阶段列表）、`paragraphs`（DataFrame）、`domains`（DataFrame）、`links`（DataFrame）、`images`（DataFrame）、`timeline_words`（三段高频词）、`warnings`、`analyzed_at`、`elapsed_ms`。
 - `CleanTextResult`：`clean_text`（分词就绪文本）、`tokens_before`、`tokens_valid`（最终有效词列表）、`word_freq`、`waterfall`。
 
 ### 5.2 在线分析流程
