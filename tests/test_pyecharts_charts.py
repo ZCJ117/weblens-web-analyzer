@@ -1,3 +1,4 @@
+import json
 import re
 
 from webinsight.charts.pyecharts_charts import (
@@ -26,7 +27,7 @@ def test_wordcloud_html_inlines_assets_and_escapes_data():
     html = build_wordcloud_html([("阅读", 5), ("</script><b>x</b>", 2)], theme="DARK")
     assert "echarts.init" in html
     assert "wordCloud" in html
-    assert "echarts-wordcloud" not in html or "wordCloud" in html
+    assert html.count("<script>") == 3
     assert REMOTE_SCRIPT_RE.search(html) is None
     assert "</script><b>x</b>" not in html
     assert "<\\/script>" in html
@@ -45,9 +46,13 @@ def test_build_timeline_and_inline_html_use_segments_and_local_assets():
     assert "options" in html
     assert "echarts.init" in html
     assert REMOTE_SCRIPT_RE.search(html) is None
-    assert "segmentStyle" not in html or "timeline" in html.lower()
+
     dumped = timeline.dump_options()
-    option_text = dumped if isinstance(dumped, str) else str(dumped)
+    option_text = dumped if isinstance(dumped, str) else json.dumps(dumped)
+    option = json.loads(option_text)
+    assert {"baseOption", "options"} <= set(option)
+    assert "timeline" in option["baseOption"]
+    assert "segmentStyle" not in option_text
     assert "toolbox" in option_text
     assert "saveAsImage" in option_text
 
@@ -64,3 +69,13 @@ def test_export_timeline_html_replaces_remote_echarts_script(tmp_path):
     assert "echarts.init" in text
     assert REMOTE_SCRIPT_RE.search(text) is None
     assert "echarts-wordcloud" not in text
+
+
+def test_export_timeline_html_escapes_payload_word_in_option_json(tmp_path):
+    timeline = build_timeline({"开篇": [("</script><b>x</b>", 2)]}, theme="LIGHT")
+    output = export_timeline_html(timeline, tmp_path / "payload.html", theme="LIGHT")
+    text = output.read_text(encoding="utf-8")
+    assert "</script><b>x</b>" not in text
+    assert "<\\/script>" in text
+    assert REMOTE_SCRIPT_RE.search(text) is None
+    assert text.count("</script>") == 2

@@ -49,6 +49,12 @@ _REMOTE_SCRIPT_RE = re.compile(
     r'<script[^>]+src=["\'][^"\']*(?:echarts|pyecharts)[^"\']*["\'][^>]*>\s*</script>',
     re.IGNORECASE,
 )
+_RENDERED_OPTION_RE = re.compile(
+    r"(?P<prefix>var option_(?P<id>[0-9A-Za-z]+) = )"
+    r"(?P<json>.*?)"
+    r"(?P<suffix>;\s*chart_(?P=id)\.setOption\(option_(?P=id)\);)",
+    re.DOTALL,
+)
 
 
 def style_for(theme: str) -> dict[str, Any]:
@@ -67,6 +73,49 @@ def _vendor_wordcloud_js() -> str:
 
 def _safe_json(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False).replace("</", "<\\/")
+
+
+def _chart_page_html(scripts: list[str], option_json: str, theme: str, height: int) -> str:
+    style = style_for(theme)
+    script_blocks = "\n".join(f"<script>{body}</script>" for body in scripts)
+    return f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  html, body {{ margin: 0; padding: 0; background: {style['background']}; overflow: hidden; }}
+  #chart {{ width: 100%; height: {int(height)}px; }}
+</style>
+</head>
+<body>
+<div id="chart"></div>
+{script_blocks}
+<script>
+(function () {{
+  var el = document.getElementById('chart');
+  if (!window.echarts) {{
+    el.innerHTML = '<div style="padding:24px;color:#64748B;font-family:sans-serif;">图表脚本未能初始化。</div>';
+    return;
+  }}
+  var chart = echarts.init(el);
+  chart.setOption({option_json});
+  window.addEventListener('resize', function () {{ chart.resize(); }});
+}})();
+</script>
+</body>
+</html>
+"""
+
+
+def _escape_rendered_option_json(html: str) -> str:
+    def _replace(match: re.Match[str]) -> str:
+        return (
+            match.group("prefix")
+            + match.group("json").replace("</", "<\\/")
+            + match.group("suffix")
+        )
+
+    return _RENDERED_OPTION_RE.sub(_replace, html)
 
 
 def build_wordcloud_html(words: list[tuple[str, int]], theme: str = "LIGHT", height: int = 460) -> str:
@@ -113,34 +162,12 @@ def build_wordcloud_html(words: list[tuple[str, int]], theme: str = "LIGHT", hei
             }
         ],
     }
-    return f"""<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<style>
-  html, body {{ margin: 0; padding: 0; background: {style['background']}; overflow: hidden; }}
-  #chart {{ width: 100%; height: {int(height)}px; }}
-</style>
-</head>
-<body>
-<div id="chart"></div>
-<script>{_vendor_echarts_js()}</script>
-<script>{_vendor_wordcloud_js()}</script>
-<script>
-(function () {{
-  var el = document.getElementById('chart');
-  if (!window.echarts) {{
-    el.innerHTML = '<div style="padding:24px;color:#64748B;font-family:sans-serif;">图表脚本未能初始化。</div>';
-    return;
-  }}
-  var chart = echarts.init(el);
-  chart.setOption({_safe_json(option)});
-  window.addEventListener('resize', function () {{ chart.resize(); }});
-}})();
-</script>
-</body>
-</html>
-"""
+    return _chart_page_html(
+        [_vendor_echarts_js(), _vendor_wordcloud_js()],
+        _safe_json(option),
+        theme,
+        height,
+    )
 
 
 def build_timeline(timeline_words: dict[str, list[tuple[str, int]]], theme: str = "LIGHT") -> Timeline:
@@ -223,42 +250,11 @@ def build_timeline(timeline_words: dict[str, list[tuple[str, int]]], theme: str 
     return timeline
 
 
-def _inline_assets_html(option_json: str, theme: str, height: int) -> str:
-    style = style_for(theme)
-    return f"""<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<style>
-  html, body {{ margin: 0; padding: 0; background: {style['background']}; overflow: hidden; }}
-  #chart {{ width: 100%; height: {int(height)}px; }}
-</style>
-</head>
-<body>
-<div id="chart"></div>
-<script>{_vendor_echarts_js()}</script>
-<script>
-(function () {{
-  var el = document.getElementById('chart');
-  if (!window.echarts) {{
-    el.innerHTML = '<div style="padding:24px;color:#64748B;font-family:sans-serif;">图表脚本未能初始化。</div>';
-    return;
-  }}
-  var chart = echarts.init(el);
-  chart.setOption({option_json});
-  window.addEventListener('resize', function () {{ chart.resize(); }});
-}})();
-</script>
-</body>
-</html>
-"""
-
-
 def build_timeline_html(timeline: Timeline, theme: str = "LIGHT", height: int = 520) -> str:
     option_json = timeline.dump_options()
     if not isinstance(option_json, str):
         option_json = json.dumps(option_json, ensure_ascii=False)
-    return _inline_assets_html(option_json.replace("</", "<\\/"), theme, height)
+    return _chart_page_html([_vendor_echarts_js()], option_json.replace("</", "<\\/"), theme, height)
 
 
 def export_timeline_html(timeline: Timeline, output_path: Path, theme: str = "LIGHT") -> Path:
@@ -266,6 +262,7 @@ def export_timeline_html(timeline: Timeline, output_path: Path, theme: str = "LI
     output_path.parent.mkdir(parents=True, exist_ok=True)
     timeline.render(str(output_path))
     html = output_path.read_text(encoding="utf-8")
+    html = _escape_rendered_option_json(html)
     inline_echarts = f"<script>{_vendor_echarts_js()}</script>"
     html, replaced = _REMOTE_SCRIPT_RE.subn(lambda _match: inline_echarts, html)
     if replaced == 0:
