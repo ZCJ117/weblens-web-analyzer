@@ -2,6 +2,15 @@
 
 WebLens 是一个基于 Streamlit 的单页网页分析应用：输入公开静态网页 URL（或选择内置离线样例），自动完成安全校验、流式抓取、编码识别、BeautifulSoup 正文解析、正则清洗、jieba 分词、词频统计与多维可视化，并支持导出原始 HTML、清洗文本、CSV、JSON 与独立 Pyecharts HTML。
 
+## 在线体验
+
+- 公开应用：https://weblens-web-analyzer.streamlit.app
+- 源码仓库：https://github.com/ZCJ117/weblens-web-analyzer
+
+应用部署在 Streamlit Community Cloud，无需登录即可使用；首次打开可能需要等待冷启动。若外部网络暂时不可用，可选择“内置离线样例”完成完整演示。
+
+![WebLens 页面总览](docs/screenshots/cloud_overview.png)
+
 ## 功能一览
 
 - 页面总览：正文/词元/段落/链接/图片/阅读时长 KPI，文本清洗漏斗（ECharts 瀑布图），高频词 Top 10。
