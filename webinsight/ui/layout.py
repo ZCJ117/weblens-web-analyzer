@@ -7,7 +7,10 @@ import streamlit as st
 
 from ..models import AnalysisOptions, AnalysisResult
 from ..pipeline import DEFAULT_EXAMPLE_URL, list_samples
+from . import links_images as links_tab
 from . import overview as overview_tab
+from . import structure as structure_tab
+from . import words as words_tab
 from .styles import error_card_html, result_header_html
 
 
@@ -102,4 +105,14 @@ def render_result_header(result: AnalysisResult) -> None:
 
 def render_result(result: AnalysisResult) -> None:
     render_result_header(result)
-    overview_tab.render(result)
+    tab_overview, tab_words, tab_structure, tab_links = st.tabs(
+        ["页面总览", "词频分析", "篇章结构", "链接与图片"]
+    )
+    with tab_overview:
+        overview_tab.render(result)
+    with tab_words:
+        words_tab.render(result)
+    with tab_structure:
+        structure_tab.render(result)
+    with tab_links:
+        links_tab.render(result)
