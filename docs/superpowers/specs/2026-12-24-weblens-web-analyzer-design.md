@@ -72,7 +72,7 @@ Streamlit 界面层（app.py + webinsight/ui/）
 - `charts/` 只接收数据与选项，返回 ECharts option、Matplotlib Figure 或 Pyecharts 对象，不做 IO。
 - `pipeline.py` 是唯一编排入口；在线 URL 与离线样例共用“解析 → 清洗 → 指标 → 结果”后半段。
 - `webinsight/` 直接位于仓库根目录，`app.py` 可直接导入，不依赖 `pip install -e .`。
-- 所有用户可见错误统一为 `AnalysisError`（`message` + `suggestion`），底层异常写日志。
+- 所有用户可见错误统一为 `WebLensError`（`message` + `suggestion`），底层异常写日志。
 
 ### 4.1 目录结构
 
@@ -200,7 +200,7 @@ Streamlit 界面层（app.py + webinsight/ui/）
 
 ### 5.5 文本清洗、分词与漏斗（`cleaner.py`）
 
-- 预编译正则：HTML 实体反转义（`html.unescape`）；连续空白压缩；URL 与邮箱剔除；Unicode 标点与符号替换为空格；数字剔除；英文转小写。
+- 预编译正则：HTML 实体反转义（`html.unescape`）；连续空白压缩；URL 与邮箱剔除；Unicode 标点与符号替换为空格；英文转小写。纯数字不在字符清洗阶段删除，而是在词元过滤阶段与过短词一起剔除，使清洗漏斗能如实展示这一减少量。
 - `clean_text` 定义：对正文完成上述清理后的分词就绪文本，用于 `jieba.lcut`、界面预览与 `clean_text.txt` 导出；`Paragraph.text` 保留含标点的规范化原文，用于句长、标点与段落指标计算。
 - 分词文本：在 `clean_text` 上 `jieba.lcut`；去除纯空白词元。
 - 过滤顺序固定为：内置停用词 → 自定义停用词（按空白、逗号、换行切分）→ 最小词长与纯数字过滤。`remove_stopwords=False` 时内置停用词阶段减少量为 0。
@@ -231,8 +231,8 @@ Streamlit 界面层（app.py + webinsight/ui/）
   - 模式选择：“在线网址 / 内置离线样例”。
   - 在线模式：URL 文本输入（预填示例网址）、分析参数（Top N 滑块 10–30、最小词长滑块 1–3、过滤停用词开关、自定义停用词文本框）。
   - 离线模式：样例下拉框（中文文章样例、GBK 编码样例等）。
-  - 主按钮“开始分析”；运行中禁用并显示进度提示。
-  - 结果存在时显示“生成独立 Pyecharts HTML”操作与下载入口。
+  - 主按钮“开始分析”；运行中显示 `st.spinner` 进度提示（Streamlit 单次运行期间按钮不可再次触发）。
+  - 结果存在时在侧边栏提示前往“动态图表”标签页生成并下载独立 Pyecharts HTML。
 - 主区域：
   - 未分析：介绍卡片、功能说明、示例地址提示。
   - 分析中：`st.spinner` 与阶段说明。
@@ -241,7 +241,7 @@ Streamlit 界面层（app.py + webinsight/ui/）
 
 ### 6.2 六个标签页
 
-1. **页面总览**：`st.metric` 指标卡；页面标题、域名、HTTP 状态、编码及来源；清洗漏斗瀑布图；高频词 Top 10 横向柱状图；警告提示。
+1. **页面总览**：自定义 HTML KPI 指标卡（等宽数字、响应式网格）；页面标题、域名、HTTP 状态、编码及来源；清洗漏斗瀑布图；高频词 Top 10 横向柱状图；警告提示。
 2. **词频分析**：高频词 Top N 横向柱状图；词云；词频明细 `st.dataframe`；清洗后文本纯文本预览；词频 CSV 下载。
 3. **篇章结构**：段落长度趋势 ECharts 折线图；累计字符数 `st.line_chart`；段落长度直方图 + 核密度；回归图；成对关系图；段落指标表与 CSV 下载。
 4. **链接与图片**：链接域名占比饼图（Top 6 + 其他）；链接表；图片表；各自 CSV 下载；无数据时显示空状态说明。
@@ -272,7 +272,7 @@ Streamlit 界面层（app.py + webinsight/ui/）
 | 篇章结构 | 段落指标成对关系图 | Seaborn `pairplot` | 变量：字符数、句子数、平均句长、有效词数；`hue` 为短/中/长段、`diag_kind="hist"`；均匀抽样最多 60 段；不足 3 段或只有一个长度分组时跳过或去掉 `hue` 并提示 |
 | 链接与图片 | 链接域名占比饼图 | `streamlit-echarts` | Top 6 + 其他；tooltip 显示数量与百分比；无链接时不渲染 |
 | 动态图表 | 三段高频词时间轴 | Pyecharts `Timeline` + `Bar`（内联 ECharts 资源） | `add_schema(play_interval=1500)`；每段 Top 10；主题可切换；`toolbox.saveAsImage`；通过 `dump_options()` 内联渲染，并调用 `render()` 生成独立 HTML |
-| 多个位置 | 指标卡与数据表 | Streamlit | `st.metric`、`st.dataframe`；表格隐藏索引、支持列排序 |
+| 多个位置 | 指标卡与数据表 | Streamlit + 自定义 HTML | 自定义 HTML KPI 卡片、`st.dataframe`；表格隐藏索引、支持列排序 |
 
 中文与前端资源：
 
