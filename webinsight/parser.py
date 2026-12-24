@@ -31,12 +31,16 @@ def _resolve_url(base_url: str, href: str | None) -> tuple[str, str] | None:
     href = href.strip()
     if not href or href.startswith("#") or href.lower().startswith(SKIP_LINK_PREFIXES):
         return None
-    absolute = urljoin(base_url, href)
-    parts = urlsplit(absolute)
-    if parts.scheme.lower() not in ("http", "https") or not parts.hostname:
+    try:
+        absolute = urljoin(base_url, href)
+        parts = urlsplit(absolute)
+        hostname = parts.hostname
+    except ValueError:
+        return None
+    if parts.scheme.lower() not in ("http", "https") or not hostname:
         return None
     clean_url = urlunsplit((parts.scheme.lower(), parts.netloc, parts.path or "/", parts.query, ""))
-    return clean_url, parts.hostname.lower()
+    return clean_url, hostname.lower()
 
 
 def _extract_links(soup: BeautifulSoup, base_url: str, page_host: str) -> list[LinkItem]:
@@ -117,7 +121,10 @@ def _extract_paragraphs(root: Tag) -> list[Paragraph]:
 
 def parse_html(html: str, base_url: str) -> PageDocument:
     soup = BeautifulSoup(html, "html.parser")
-    page_host = (urlsplit(base_url).hostname or "").lower()
+    try:
+        page_host = (urlsplit(base_url).hostname or "").lower()
+    except ValueError:
+        page_host = ""
 
     lang = _norm(soup.html.get("lang")) if soup.html else ""
     title = _norm(soup.title.get_text(" ")) if soup.title else ""

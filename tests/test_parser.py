@@ -88,3 +88,30 @@ def test_parse_html_raises_on_empty_content():
     with pytest.raises(EmptyContentError) as exc_info:
         parse_html(html, "https://example.com/")
     assert "未提取到可用正文" in exc_info.value.message
+
+
+def test_parse_html_skips_malformed_urls_without_raising():
+    html = (
+        "<html><body><article>"
+        "<h1>标题</h1>"
+        "<p>这是一段足够长的正文内容。</p>"
+        '<a href="http://[bad">坏链接</a>'
+        '<img src="http://[bad" alt="坏图片">'
+        '<a href="/good">好链接</a>'
+        '<img src="/good.jpg" alt="好图片">'
+        "</article></body></html>"
+    )
+    doc = parse_html(html, "https://example.com/")
+    assert doc.title == "标题"
+    assert "这是一段足够长的正文内容" in doc.main_text
+    assert [link.url for link in doc.links] == ["https://example.com/good"]
+    assert [image.src for image in doc.images] == ["https://example.com/good.jpg"]
+
+
+def test_parse_html_handles_malformed_base_url():
+    html = '<html><body><h1>标题</h1><p>这是一段足够长的正文内容。</p><a href="/x">链接</a></body></html>'
+    doc = parse_html(html, "http://[bad")
+    assert doc.title == "标题"
+    assert "这是一段足够长的正文内容" in doc.main_text
+    assert doc.links == []
+
