@@ -1,0 +1,11 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.9, pytest-9.2.0, pluggy-1.7.0
+rootdir: C:\Users\86178\Desktop\作业\实训
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collected 115 items / 114 deselected / 1 selected
+
+tests\test_pipeline.py .                                                 [100%]
+
+====================== 1 passed, 114 deselected in 5.09s ======================
