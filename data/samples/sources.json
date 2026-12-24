@@ -1,0 +1,14 @@
+[
+  {
+    "id": "article_zh",
+    "label": "中文文章示例",
+    "file": "article_zh.html",
+    "base_url": "https://example.com/weblens/park-reading"
+  },
+  {
+    "id": "gbk_page",
+    "label": "GBK 编码页面示例",
+    "file": "gbk_page.html",
+    "base_url": "https://example.com/weblens/gbk-reading"
+  }
+]
