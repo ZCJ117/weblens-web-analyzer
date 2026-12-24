@@ -57,7 +57,10 @@ def validate_url_syntax(url: str) -> str:
     if len(candidate) > MAX_URL_LENGTH:
         raise InvalidURLError("网址过长", "请使用较短的公开网页地址")
 
-    parsed = urlsplit(candidate)
+    try:
+        parsed = urlsplit(candidate)
+    except ValueError as exc:
+        raise InvalidURLError("网址格式无效", "请检查网址中的方括号与主机格式") from exc
     scheme = parsed.scheme.lower()
     if scheme not in ALLOWED_SCHEMES:
         raise InvalidURLError("仅支持 http 或 https 网页地址", "请检查网址是否以 http:// 或 https:// 开头")
@@ -66,7 +69,10 @@ def validate_url_syntax(url: str) -> str:
     if "%" in parsed.netloc:
         raise BlockedURLError("网址主机格式不受支持", "请使用普通的域名或 IP 地址")
 
-    raw_host = parsed.hostname
+    try:
+        raw_host = parsed.hostname
+    except ValueError as exc:
+        raise InvalidURLError("网址格式无效", "请检查网址中的方括号与主机格式") from exc
     if not raw_host:
         raise InvalidURLError("网址缺少域名", "请检查网址是否完整")
     host = raw_host.rstrip(".").lower()

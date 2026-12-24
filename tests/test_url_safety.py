@@ -38,6 +38,12 @@ def test_validate_url_rejects_bad_syntax(url):
         validate_url_syntax(url)
 
 
+@pytest.mark.parametrize("url", ["http://[::1/", "http://[abc]/"])
+def test_validate_url_maps_malformed_host_to_invalid_url_error(url):
+    with pytest.raises(InvalidURLError):
+        validate_url_syntax(url)
+
+
 @pytest.mark.parametrize("url", ["http://localhost/", "http://127.0.0.1/", "http://10.0.0.5/", "http://[::1]/", "http://169.254.169.254/"])
 def test_private_literal_hosts_are_blocked(url):
     with pytest.raises(BlockedURLError):
