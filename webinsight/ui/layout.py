@@ -15,6 +15,38 @@ from . import structure as structure_tab
 from . import words as words_tab
 from .styles import error_card_html, result_header_html
 
+# streamlit-echarts measures its iframe height only once on mount; charts mounted in
+# inactive st.tabs panels stay 0px tall until this script syncs them to the rendered
+# chart height. Static script, no user or scraped data is interpolated.
+_ECHARTS_FRAME_FIX_HTML = """<script>
+(function () {
+  function fix() {
+    document.querySelectorAll('iframe[title="streamlit_echarts.st_echarts"]').forEach(function (frame) {
+      try {
+        var root = frame.contentDocument && frame.contentDocument.getElementById("root");
+        var chart = root && root.firstElementChild;
+        if (!chart) { return; }
+        var height = Math.ceil(chart.getBoundingClientRect().height);
+        if (height <= 0 || frame.getAttribute("height") === String(height)) { return; }
+        frame.setAttribute("height", String(height));
+        frame.style.height = height + "px";
+      } catch (err) {}
+    });
+  }
+  fix();
+  window.setTimeout(fix, 300);
+  if (!window.__wlEchartsFrameObserver) {
+    window.__wlEchartsFrameObserver = new MutationObserver(fix);
+    window.__wlEchartsFrameObserver.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["class", "style", "hidden", "height"]
+    });
+  }
+})();
+</script>"""
+
 
 def parse_custom_stopwords(raw: str) -> frozenset[str]:
     tokens = re.split(r"[\s,，、;；]+", raw or "")
@@ -107,6 +139,7 @@ def render_result_header(result: AnalysisResult) -> None:
 
 def render_result(result: AnalysisResult) -> None:
     render_result_header(result)
+    st.html(_ECHARTS_FRAME_FIX_HTML, unsafe_allow_javascript=True)
     tabs = st.tabs(["页面总览", "词频分析", "篇章结构", "链接与图片", "动态图表", "数据与导出"])
     with tabs[0]:
         overview_tab.render(result)
