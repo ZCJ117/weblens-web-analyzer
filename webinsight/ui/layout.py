@@ -7,6 +7,8 @@ import streamlit as st
 
 from ..models import AnalysisOptions, AnalysisResult
 from ..pipeline import DEFAULT_EXAMPLE_URL, list_samples
+from . import dynamic as dynamic_tab
+from . import exports as exports_tab
 from . import links_images as links_tab
 from . import overview as overview_tab
 from . import structure as structure_tab
@@ -105,14 +107,16 @@ def render_result_header(result: AnalysisResult) -> None:
 
 def render_result(result: AnalysisResult) -> None:
     render_result_header(result)
-    tab_overview, tab_words, tab_structure, tab_links = st.tabs(
-        ["页面总览", "词频分析", "篇章结构", "链接与图片"]
-    )
-    with tab_overview:
+    tabs = st.tabs(["页面总览", "词频分析", "篇章结构", "链接与图片", "动态图表", "数据与导出"])
+    with tabs[0]:
         overview_tab.render(result)
-    with tab_words:
+    with tabs[1]:
         words_tab.render(result)
-    with tab_structure:
+    with tabs[2]:
         structure_tab.render(result)
-    with tab_links:
+    with tabs[3]:
         links_tab.render(result)
+    with tabs[4]:
+        dynamic_tab.render(result)
+    with tabs[5]:
+        exports_tab.render(result)
