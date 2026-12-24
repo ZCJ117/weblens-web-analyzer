@@ -16,8 +16,9 @@ jieba.setLogLevel(logging.WARNING)
 
 DEFAULT_STOPWORDS_PATH = Path(__file__).resolve().parents[1] / "data" / "stopwords_zh.txt"
 
-_WS_RE = re.compile(r"\s+")
-_URL_RE = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
+_URL_RE = re.compile(
+    r"(?:https?://|www\.)[A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=%]+", re.IGNORECASE
+)
 _EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _NON_WORD_RE = re.compile(r"[^\w一-鿿]+", re.UNICODE)
 _UNDERSCORE_RE = re.compile(r"_+")

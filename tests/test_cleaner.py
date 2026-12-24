@@ -1,5 +1,3 @@
-import pytest
-
 from webinsight.cleaner import (
     build_clean_text,
     clean_text,
@@ -13,6 +11,11 @@ from webinsight.models import AnalysisOptions
 def test_build_clean_text_removes_noise_and_lowercases():
     raw = "Hello,  World! 访问 https://example.com 或 mail@test.com，版本 2024 年。"
     assert build_clean_text(raw) == "hello world 访问 或 版本 2024 年"
+
+
+def test_build_clean_text_stops_url_before_cjk_prose():
+    raw = "访问https://example.com。本文介绍Python"
+    assert build_clean_text(raw) == "访问 本文介绍python"
 
 
 def test_default_stopwords_file_contains_common_words():
